@@ -1,9 +1,14 @@
 """Turn a state snapshot into a short list of problems worth looking at."""
+import time
 
 CRITICAL, WARNING = "critical", "warning"
 
 
-def build(state: dict, layout: dict) -> list[dict]:
+BACKUP_MAX_AGE_H = 36
+
+
+def build(state: dict, layout: dict, now: float | None = None) -> list[dict]:
+    now = time.time() if now is None else now
     out: list[dict] = []
 
     def add(level, title, detail=""):
@@ -16,6 +21,22 @@ def build(state: dict, layout: dict) -> list[dict]:
     if pve:
         if not [j for j in pve["backup_jobs"] if j["enabled"]]:
             add(CRITICAL, "No Proxmox backup jobs", "No guest is being backed up. Add a vzdump job to the NAS.")
+        else:
+            runs = sorted(pve.get("backup_runs", []), key=lambda r: r["end"], reverse=True)
+            if not runs:
+                add(WARNING, "No backup has run yet", "The nightly job hasn't completed a run.")
+            else:
+                last = runs[0]
+                age_h = (now - last["end"]) / 3600
+                if last["status"] != "OK":
+                    level = WARNING if str(last["status"]).startswith("WARNINGS") else CRITICAL
+                    add(level, "Last backup did not finish cleanly", f"{last['status']} ({age_h:.0f}h ago)")
+                if age_h > BACKUP_MAX_AGE_H:
+                    add(WARNING, f"No backup in {age_h:.0f} hours", "The nightly job should run at 3:00 AM.")
+            exempt = set(layout["proxmox"].get("backup_exempt", []))
+            missing = [g["name"] or str(g["vmid"]) for g in pve.get("not_backed_up", []) if g["vmid"] not in exempt]
+            if missing:
+                add(WARNING, "Guests not in any backup job", ", ".join(missing))
         node = pve["node"]
         if node["mem_total"] and node["mem_used"] / node["mem_total"] > 0.9:
             add(WARNING, "Host memory above 90%", f"{node['mem_used'] / node['mem_total']:.0%} used")

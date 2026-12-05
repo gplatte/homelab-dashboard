@@ -48,6 +48,7 @@
   });
   const upCount = $derived((state?.services ?? []).filter((s) => s.up).length);
   const running = $derived((pve?.guests ?? []).filter((g) => g.status === "running").length);
+  const lastBackup = $derived((pve?.backup_runs ?? []).reduce((a, r) => (!a || r.end > a.end ? r : a), null));
   const controllable = $derived(new Set(state?.controls?.guests ?? []));
   const STATUS_ICON = { critical: "×", warning: "!" };
 </script>
@@ -86,14 +87,14 @@
     <section class="stats">
       <div class="card stat"><span class="k">Services up</span><span class="v num">{upCount}<small>/{state?.services?.length ?? "–"}</small></span></div>
       <div class="card stat"><span class="k">Guests running</span><span class="v num">{running}<small>/{pve?.guests?.length ?? "–"}</small></span></div>
-      <div class="card stat"><span class="k">Host uptime</span><span class="v num">{pve ? duration(pve.node.uptime) : "–"}</span></div>
+      <div class="card stat"><span class="k">Last backup</span><span class="v num">{lastBackup ? `${duration(now / 1000 - lastBackup.end)} ago` : "–"}</span>{#if lastBackup}<span class="muted">{lastBackup.status === "OK" ? "OK" : lastBackup.status}</span>{/if}</div>
       <div class="card stat"><span class="k">Cert renews in</span><span class="v num">{state?.cert ? `${state.cert.days_left}d` : "–"}</span></div>
     </section>
 
     <div class="grid">
       {#if pve}
         <section class="card">
-          <h2>Proxmox host <span class="muted">{pve.node.cores} cores · load {pve.node.loadavg[0].toFixed(2)}</span></h2>
+          <h2>Proxmox host <span class="muted">{pve.node.cores} cores · load {pve.node.loadavg[0].toFixed(2)} · up {duration(pve.node.uptime)}</span></h2>
           <div class="meters">
             <Meter label="CPU" value={pve.node.cpu} max={1} />
             <Meter label="Memory" value={pve.node.mem_used} max={pve.node.mem_total} detail="{bytes(pve.node.mem_used)} of {bytes(pve.node.mem_total)}" />

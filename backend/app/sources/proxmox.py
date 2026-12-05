@@ -20,6 +20,8 @@ class Proxmox:
         storage = await self._get("/cluster/resources?type=storage")
         backups = await self._get("/cluster/backup")
         nodes = await self._get("/cluster/resources?type=node")
+        tasks = await self._get(f"/nodes/{self.node}/tasks?typefilter=vzdump&source=all&limit=20")
+        not_backed_up = await self._get("/cluster/backup-info/not-backed-up")
         cpu = next((n.get("cpu", 0) for n in nodes if n.get("node") == self.node), 0)
         return {
             "node": {
@@ -58,6 +60,13 @@ class Proxmox:
                 ),
                 key=lambda s: s["name"],
             ),
+            "backup_runs": [
+                {"guest": t.get("id") or "all", "user": t.get("user"), "status": t.get("status"),
+                 "start": t.get("starttime"), "end": t.get("endtime")}
+                for t in tasks
+                if t.get("endtime")
+            ],
+            "not_backed_up": [{"vmid": g["vmid"], "name": g.get("name", "")} for g in not_backed_up],
             "backup_jobs": [{"id": b.get("id"), "enabled": b.get("enabled", 1) != 0, "schedule": b.get("schedule")} for b in backups],
         }
 

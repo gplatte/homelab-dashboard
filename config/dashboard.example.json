@@ -15,6 +15,9 @@
       117,
       121
     ],
+    "backup_exempt": [
+      102
+    ],
     "groups": {
       "arr": {
         "label": "Arr stack",
