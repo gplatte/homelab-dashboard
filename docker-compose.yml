@@ -1,0 +1,11 @@
+services:
+  dashboard:
+    build: .
+    image: homelab-dashboard:latest
+    container_name: homelab-dashboard
+    restart: unless-stopped
+    ports:
+      - "8010:8000"
+    env_file: .env
+    volumes:
+      - ./config/dashboard.json:/srv/config/dashboard.json:ro

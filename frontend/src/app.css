@@ -1,0 +1,45 @@
+:root {
+  --plane: #f9f9f7;
+  --surface: #fcfcfb;
+  --ink-1: #0b0b0b;
+  --ink-2: #52514e;
+  --ink-3: #898781;
+  --grid: #e1e0d9;
+  --border: rgba(11, 11, 11, 0.1);
+  --border-strong: #c3c2b7;
+  --series-1: #2a78d6;
+  --good: #0ca30c;
+  --good-text: #006300;
+  --warning: #fab219;
+  --serious: #ec835a;
+  --critical: #d03b3b;
+  --critical-text: #b02a2a;
+  --on-wash: rgba(42, 120, 214, 0.1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --plane: #0d0d0d; --surface: #1a1a19; --ink-1: #f0efec; --ink-2: #c3c2b7; --ink-3: #898781;
+    --grid: #2c2c2a; --border: rgba(255, 255, 255, 0.1); --border-strong: #383835; --series-1: #3987e5;
+    --good-text: #0ca30c; --critical-text: #e86a6a; --on-wash: rgba(57, 135, 229, 0.16); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --plane: #0d0d0d; --surface: #1a1a19; --ink-1: #f0efec; --ink-2: #c3c2b7; --ink-3: #898781;
+  --grid: #2c2c2a; --border: rgba(255, 255, 255, 0.1); --border-strong: #383835; --series-1: #3987e5;
+  --good-text: #0ca30c; --critical-text: #e86a6a; --on-wash: rgba(57, 135, 229, 0.16); color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--plane); color: var(--ink-1); }
+body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.card h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+button { font: inherit; font-size: 13px; cursor: pointer; border-radius: 8px; border: 1px solid var(--border-strong); background: transparent; color: var(--ink-1); padding: 6px 12px; min-height: 32px; }
+button:hover:not(:disabled) { background: var(--on-wash); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--series-1); border-color: var(--series-1); color: #fff; }
+button.small { padding: 3px 10px; min-height: 28px; font-size: 12px; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-3); }
