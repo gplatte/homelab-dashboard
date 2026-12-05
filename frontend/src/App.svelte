@@ -38,6 +38,7 @@
 
   const pve = $derived(state?.proxmox);
   const ha = $derived(state?.home_assistant);
+  const med = $derived(state?.media);
   const haCfg = $derived(state?.controls?.ha);
   const ent = (id) => ha?.entities?.[id];
   const ago = $derived(state?.updated ? Math.max(0, Math.round(now / 1000 - state.updated)) : null);
@@ -189,6 +190,78 @@
         <section class="card"><h2>Home</h2><p class="muted">Home Assistant isn't connected yet. Set <code>HA_TOKEN</code> to a long-lived access token.</p></section>
       {/if}
 
+      {#if med}
+        <section class="card media">
+          <h2>Downloads</h2>
+          {#if med.vpn}
+            <div class="vpn {med.vpn.state}">
+              <span class="dot {med.vpn.state === 'up' ? 'up' : med.vpn.state === 'unknown' ? 'off' : 'down'}" aria-hidden="true">{med.vpn.state === "up" ? "✓" : "×"}</span>
+              {#if med.vpn.state === "up"}
+                <span><strong>VPN up</strong> · exits in {med.vpn.city}, {med.vpn.country} · {med.vpn.org}</span>
+              {:else if med.vpn.state === "leak"}
+                <span><strong>VPN leak</strong> · {med.vpn.detail}</span>
+              {:else if med.vpn.state === "down"}
+                <span><strong>VPN down</strong> · kill switch holding, no downloads</span>
+              {:else}
+                <span><strong>VPN unknown</strong> · {med.vpn.detail}</span>
+              {/if}
+              <span class="muted num when">checked {duration(now / 1000 - med.vpn.checked)} ago</span>
+            </div>
+          {:else}
+            <div class="vpn muted">Checking VPN…</div>
+          {/if}
+
+          {#each med.arr as a}
+            <div class="arr">
+              <div class="arr-head"><strong>{a.name}</strong> <span class="muted">{a.total ? `${a.total} in queue` : "Queue empty"}</span></div>
+              {#each a.items as i}
+                <div class="qi" class:stuck={i.stuck}>
+                  <div class="qrow">
+                    <span class="qt">{#if i.stuck}<span class="flag warning" aria-hidden="true">!</span> {/if}{i.title}</span>
+                    <span class="muted num">{i.stuck ? "stuck" : i.status === "downloading" ? `${Math.round(i.progress * 100)}%${i.timeleft ? ` · ${i.timeleft}` : ""}` : i.status}</span>
+                  </div>
+                  {#if !i.stuck && i.status === "downloading"}
+                    <div class="track"><div class="fill" style="width: {i.progress * 100}%"></div></div>
+                  {/if}
+                  {#if i.stuck && i.message}<div class="muted small">{i.message}</div>{/if}
+                </div>
+              {/each}
+              {#each a.health as h}
+                <div class="health"><span class="flag {h.level === 'error' ? 'critical' : 'warning'}" aria-hidden="true">{h.level === "error" ? "×" : "!"}</span> {h.message}</div>
+              {/each}
+            </div>
+          {/each}
+
+          {#if med.bazarr}
+            <div class="arr">
+              <div class="arr-head"><strong>Bazarr</strong>
+                <span class="muted num">{med.bazarr.movies + med.bazarr.episodes ? `Missing subtitles: ${med.bazarr.movies} movies, ${med.bazarr.episodes} episodes` : "No missing subtitles"}{#if med.bazarr.provider_issues} · {med.bazarr.provider_issues} provider{med.bazarr.provider_issues > 1 ? "s" : ""} throttled{/if}</span>
+              </div>
+            </div>
+          {/if}
+        </section>
+
+        <section class="card playing">
+          <h2>Now playing {#if med.jellyfin_link}<a class="muted" href={med.jellyfin_link} target="_blank" rel="noopener">Jellyfin ↗</a>{/if}</h2>
+          {#if med.jellyfin === null}
+            <p class="muted">Jellyfin isn't connected yet. Set <code>JELLYFIN_KEY</code> to an API key from Dashboard › API Keys.</p>
+          {:else if !med.jellyfin.length}
+            <p class="muted">Nothing playing.</p>
+          {:else}
+            {#each med.jellyfin as p}
+              <div class="np">
+                <div class="qrow">
+                  <span class="qt"><strong>{p.title}</strong></span>
+                  <span class="mode {p.mode}">{p.mode === "direct" ? "Direct" : p.mode === "audio" ? "Audio converted" : "Video transcode"}</span>
+                </div>
+                <div class="muted small">{p.user} · {p.device}{p.paused ? " · paused" : ""}{#if p.mode !== "direct" && p.reasons.length} · {p.reasons.join(", ")}{/if}</div>
+                <div class="track"><div class="fill" style="width: {p.progress * 100}%"></div></div>
+              </div>
+            {/each}
+          {/if}
+        </section>
+      {/if}
+
       <section class="card services">
         <h2>Services</h2>
         {#each Object.entries(serviceGroups) as [group, list]}
@@ -306,6 +379,30 @@
   .dot.up { background: var(--good); }
   .dot.down { background: var(--critical); }
   .dot.off { background: var(--ink-3); }
+
+
+  .vpn { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 12px; }
+  .vpn .when { margin-left: auto; font-size: 12px; }
+  .arr { padding: 10px 0; border-top: 1px solid var(--grid); }
+  .arr-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .arr-head .muted { font-size: 13px; }
+  .qi { padding-top: 8px; }
+  .qrow { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .qt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .qrow .muted { flex: none; font-size: 12px; }
+  .small { font-size: 12px; }
+  .track { height: 4px; background: var(--grid); border-radius: 2px; overflow: hidden; margin-top: 5px; }
+  .track .fill { height: 100%; background: var(--series-1); border-radius: 2px; }
+  .health { font-size: 13px; padding-top: 8px; color: var(--ink-2); }
+  .flag { display: inline-grid; place-items: center; min-width: 16px; height: 16px; font-size: 11px; font-weight: 700; border-radius: 3px; padding: 0 3px; }
+  .flag.warning { background: var(--warning); color: #0b0b0b; }
+  .flag.critical { background: var(--critical); color: #fff; }
+  .np { padding: 10px 0; border-top: 1px solid var(--grid); }
+  .np:first-of-type { border-top: 0; padding-top: 0; }
+  .mode { flex: none; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--ink-2); }
+  .mode.direct { border-color: var(--good); color: var(--good-text); }
+  .mode.video { border-color: var(--serious); color: var(--ink-1); background: color-mix(in srgb, var(--serious) 18%, transparent); }
+  .card h2 a { text-transform: none; letter-spacing: 0; font-weight: 500; text-decoration: none; }
 
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }

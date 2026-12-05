@@ -33,6 +33,9 @@ export const bytes = (n) => {
 export const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
 export const duration = (s) => {
-  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600);
-  return d ? `${d}d ${h}h` : `${h}h ${Math.floor((s % 3600) / 60)}m`;
+  s = Math.max(0, Math.floor(s));
+  if (s < 60) return `${s}s`;
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  if (d) return `${d}d ${h}h`;
+  return h ? `${h}h ${m}m` : `${m}m`;
 };

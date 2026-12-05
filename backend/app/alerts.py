@@ -56,6 +56,19 @@ def build(state: dict, layout: dict, now: float | None = None) -> list[dict]:
     if cert and cert["days_left"] < layout["cert_check"]["warn_days"]:
         add(CRITICAL if cert["days_left"] < 7 else WARNING, "Wildcard certificate expiring", f"{cert['days_left']} days left")
 
+    med = state.get("media") or {}
+    vpn = med.get("vpn")
+    if vpn and vpn["state"] == "leak":
+        add(CRITICAL, "VPN leak", vpn["detail"])
+    elif vpn and vpn["state"] == "down":
+        add(CRITICAL, "Download VPN is down", "Kill switch is holding: the arr stack has no internet until the tunnel is back.")
+    for a in med.get("arr", []):
+        stuck = [i["title"] for i in a["items"] if i["stuck"]]
+        if stuck:
+            add(WARNING, f"{a['name']}: {len(stuck)} stuck in queue", ", ".join(stuck[:3]))
+        for h in a["health"]:
+            add(CRITICAL if h["level"] == "error" else WARNING, f"{a['name']} health {h['level']}", h["message"])
+
     ha = state.get("home_assistant")
     if ha and ha["missing"]:
         add(WARNING, "Home Assistant entities missing", ", ".join(ha["missing"]))

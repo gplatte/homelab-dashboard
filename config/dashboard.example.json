@@ -204,5 +204,40 @@
       "sensor.nas_drive_",
       "sensor.office_router_"
     ]
+  },
+  "media": {
+    "arr": [
+      {
+        "name": "Radarr",
+        "url": "http://192.168.1.56:7878",
+        "api": "v3",
+        "key_env": "RADARR_KEY"
+      },
+      {
+        "name": "Sonarr",
+        "url": "http://192.168.1.56:8989",
+        "api": "v3",
+        "key_env": "SONARR_KEY"
+      },
+      {
+        "name": "Chaptarr",
+        "url": "http://192.168.1.56:8789",
+        "api": "v1",
+        "key_env": "CHAPTARR_KEY"
+      }
+    ],
+    "bazarr": {
+      "url": "http://192.168.1.56:6767",
+      "key_env": "BAZARR_KEY"
+    },
+    "jellyfin": {
+      "url": "http://192.168.1.38:8096",
+      "key_env": "JELLYFIN_KEY",
+      "link": "https://jellyfin.home.example"
+    },
+    "vpn": {
+      "flaresolverr": "http://192.168.1.56:8191",
+      "every_seconds": 600
+    }
   }
 }

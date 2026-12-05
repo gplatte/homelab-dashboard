@@ -12,6 +12,8 @@ Browser ──HTTPS──> Nginx Proxy Manager ──> FastAPI (Docker)
                                               │  background poller, every 15 s
                                               ├── Proxmox VE API   (API token, dashboard@pve)
                                               ├── Home Assistant   (long-lived token)
+                                              ├── Radarr / Sonarr / Chaptarr / Bazarr / Jellyfin
+                                              ├── VPN exit check   (via FlareSolverr, every 10 min)
                                               ├── HTTP checks      (every service URL)
                                               └── TLS check        (wildcard cert expiry)
 ```
@@ -23,6 +25,10 @@ Browser ──HTTPS──> Nginx Proxy Manager ──> FastAPI (Docker)
 - **Least privilege.** The Proxmox token belongs to a `dashboard@pve` service account
   with `PVEAuditor` on `/` and a custom `DashboardPower` role (`VM.PowerMgmt`, `VM.Audit`)
   on `/vms`. It can read and power guests, nothing else.
+- **VPN leak detection.** The download network only reaches the internet through a
+  VPN with a kill switch. FlareSolverr lives on that network, so the dashboard asks it
+  for its public IP and compares that with the home connection's IP: same IP means a
+  leak, no answer means the tunnel is down. The home IP is compared, never stored.
 - **Allowlisted controls.** Only guests in `controllable_guests` can be started or
   stopped, and only the entities and services listed in `config/dashboard.json` can be
   called in Home Assistant. The backend enforces this, not the UI.
@@ -54,7 +60,7 @@ Then add an NPM proxy host for your dashboard hostname → `<docker-host>:8010`
 
 ## Roadmap
 
-- v2: arr queues and stuck imports, Jellyfin now playing with transcode flags, VPN exit
-  check, AMP player count
+- ~~v2: arr queues and stuck imports, Jellyfin now playing with transcode flags, VPN exit check~~
+- AMP game server player count
 - v3: fitness panel, job search countdown, Claude bridge and cron health, LM Studio
 - Later: history in SQLite for sparklines; an off-site status page on AWS
