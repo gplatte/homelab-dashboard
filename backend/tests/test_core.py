@@ -58,7 +58,7 @@ def test_backup_freshness_and_coverage():
     assert [a["title"] for a in stale] == ["No backup in 40 hours"]
     failed = alerts.build({"proxmox": _pve(job, runs=[{"status": "job errors", "end": 0}])}, LAYOUT, now=hour)
     assert failed[0]["level"] == "critical"
-    uncovered = alerts.build({"proxmox": _pve(job, not_backed_up=[{"vmid": 102, "name": "crafty"}, {"vmid": 130, "name": "new-ct"}])}, LAYOUT, now=1_000_000)
+    uncovered = alerts.build({"proxmox": _pve(job, not_backed_up=[{"vmid": 130, "name": "new-ct"}])}, LAYOUT, now=1_000_000)
     assert [a["detail"] for a in uncovered] == ["new-ct"]
 
 

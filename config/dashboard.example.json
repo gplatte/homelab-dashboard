@@ -3,7 +3,6 @@
   "proxmox": {
     "node": "pve",
     "controllable_guests": [
-      102,
       105,
       107,
       111,
@@ -15,9 +14,7 @@
       117,
       121
     ],
-    "backup_exempt": [
-      102
-    ],
+    "backup_exempt": [],
     "groups": {
       "arr": {
         "label": "Arr stack",
